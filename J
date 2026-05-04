@@ -1,0 +1,111 @@
+-- [[ THE GIANT EXECUTOR: GUI CONTROL EDITION ]] --
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local runService = game:GetService("RunService")
+local character = player.Character or player.CharacterAdded:Wait()
+
+-- ตัวแปรสถานะ
+local isGiant = false
+local godEnabled = true
+
+-- 1. สร้าง GUI
+local screenGui = Instance.new("ScreenGui", player.PlayerGui)
+screenGui.Name = "GiantControl"
+
+local mainFrame = Instance.new("Frame", screenGui)
+mainFrame.Size = UDim2.new(0, 160, 0, 110)
+mainFrame.Position = UDim2.new(0.85, 0, 0.4, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.Active = true
+mainFrame.Draggable = true -- ลากย้ายปุ่มได้
+
+local giantBtn = Instance.new("TextButton", mainFrame)
+giantBtn.Size = UDim2.new(0.9, 0, 0.4, 0)
+giantBtn.Position = UDim2.new(0.05, 0, 0.1, 0)
+giantBtn.Text = "GIANT: OFF"
+giantBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+giantBtn.TextColor3 = Color3.new(1, 1, 1)
+
+local godBtn = Instance.new("TextButton", mainFrame)
+godBtn.Size = UDim2.new(0.9, 0, 0.4, 0)
+godBtn.Position = UDim2.new(0.05, 0, 0.55, 0)
+godBtn.Text = "GOD: ON"
+godBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+godBtn.TextColor3 = Color3.new(1, 1, 1)
+
+-- 2. ฟังก์ชันปรับขนาด (Toggle Giant)
+local function setScale(scale)
+    local hum = character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        local desc = hum:FindFirstChildOfClass("HumanoidDescription") or Instance.new("HumanoidDescription")
+        desc.HeightScale = scale
+        desc.WidthScale = scale
+        desc.DepthScale = scale
+        desc.HeadScale = scale
+        hum:ApplyDescription(desc)
+    end
+end
+
+giantBtn.MouseButton1Click:Connect(function()
+    isGiant = not isGiant
+    if isGiant then
+        setScale(2.5) -- ขนาดตอนเป็นยักษ์
+        giantBtn.Text = "GIANT: ON"
+        giantBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+    else
+        setScale(1) -- กลับเป็นขนาดปกติ
+        giantBtn.Text = "GIANT: OFF"
+        giantBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+    end
+end)
+
+godBtn.MouseButton1Click:Connect(function()
+    godEnabled = not godEnabled
+    godBtn.Text = godEnabled and "GOD: ON" or "GOD: OFF"
+    godBtn.BackgroundColor3 = godEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(200, 0, 0)
+end)
+
+-- 3. ระบบอมตะ & นิ้วยิง (ทำงานเมื่อ GOD: ON)
+runService.RenderStepped:Connect(function()
+    if godEnabled and character:FindFirstChildOfClass("Humanoid") then
+        character.Humanoid.Health = math.huge
+    end
+end)
+
+mouse.Button1Down:Connect(function()
+    if not godEnabled then return end
+    
+    local target = mouse.Target
+    if target and target.Parent:FindFirstChild("Humanoid") then
+        local tRoot = target.Parent:FindFirstChild("HumanoidRootPart")
+        
+        -- ท่าเล็งยิง
+        local anim = Instance.new("Animation")
+        anim.AnimationId = "rbxassetid://507770453"
+        local loadAnim = character.Humanoid:LoadAnimation(anim)
+        loadAnim:Play()
+        
+        task.wait(0.5)
+        
+        -- เสียง POW!
+        local s = Instance.new("Sound", character.Head)
+        s.SoundId = "rbxassetid://130113322"
+        s.Volume = 5
+        s:Play()
+        game.Debris:AddItem(s, 2)
+        
+        if tRoot then
+            target.Parent.Humanoid.PlatformStand = true
+            local bv = Instance.new("BodyVelocity", tRoot)
+            bv.MaxForce = Vector3.new(1,1,1) * math.huge
+            local dir = (tRoot.Position - character.HumanoidRootPart.Position).Unit
+            bv.Velocity = (dir + Vector3.new(0, 0.7, 0)) * 700
+            game.Debris:AddItem(bv, 0.5)
+        end
+        
+        task.wait(0.3)
+        loadAnim:Stop()
+    end
+end)
+
+print("Giant GUI Ready! ใช้ปุ่มขวาจอเพื่อเปิด/ปิดร่างยักษ์")
